@@ -1,0 +1,91 @@
+name: 上架申请 / Submit a bot
+description: 把你的 bot 上架到 TapeTape Bot 商城
+title: "[上架] "
+labels: ["submit-bot"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先读一下 [SUBMIT.md](https://github.com/spongemochi/tapetape-bot-sdk/blob/main/SUBMIT.md)。**向用户要助记词、私钥或托管资金的 bot 一律不上架。**
+  - type: input
+    id: name
+    attributes:
+      label: 名字
+      description: 说人话、三四个字、看名字就知道做什么
+      placeholder: 例：钱来了
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: 分类
+      options: [提醒, 行情, 交易, 工具, 其他]
+    validations:
+      required: true
+  - type: input
+    id: desc
+    attributes:
+      label: 一句话介绍
+      placeholder: 例：你的钱包收到转账，马上发消息提醒你。
+    validations:
+      required: true
+  - type: textarea
+    id: long
+    attributes:
+      label: 详细说明
+      description: 它做什么、怎么用
+    validations:
+      required: true
+  - type: textarea
+    id: says
+    attributes:
+      label: 这样跟它说
+      description: 三句例句，一行一句
+      placeholder: |
+        /help
+        TAI 涨到 0.06 告诉我
+        /list
+    validations:
+      required: true
+  - type: textarea
+    id: can
+    attributes:
+      label: 它能看到什么
+      placeholder: |
+        你的钱包地址
+        你发给它的消息
+    validations:
+      required: true
+  - type: textarea
+    id: cannot
+    attributes:
+      label: 它不能做什么
+      placeholder: |
+        动你的钱
+        看你的其他聊天
+    validations:
+      required: true
+  - type: input
+    id: invite
+    attributes:
+      label: 邀请链接
+      description: bot 启动时打印的 https://i.tapetape.org/#a=… 链接
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: 源码地址（可选）
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: 确认
+      options:
+        - label: 我的 bot 不会向用户要助记词、私钥或密码
+          required: true
+        - label: 我的 bot 不托管用户的钱，交易只发签名链接
+          required: true
+        - label: 我写的「能看到 / 不能做」和 bot 的实际行为一致
+          required: true
+        - label: bot 会一直在线，并能回复 /help
+          required: true

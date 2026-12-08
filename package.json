@@ -1,0 +1,22 @@
+{
+  "name": "tapetape-bot",
+  "version": "0.1.0",
+  "description": "Write bots for the TapeTape encrypted messenger: users add them with an invite link and chat with them in the app. End-to-end encrypted, no gas.",
+  "type": "module",
+  "license": "MIT",
+  "author": "spongemochi",
+  "repository": { "type": "git", "url": "git+https://github.com/spongemochi/tapetape-bot-sdk.git" },
+  "homepage": "https://github.com/spongemochi/tapetape-bot-sdk#readme",
+  "keywords": ["tapetape", "taperelay", "tapeout", "bot", "chatbot", "e2ee", "messenger"],
+  "engines": { "node": ">=22.12.0" },
+  "exports": { ".": "./src/index.mjs" },
+  "files": ["src", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node test/offline.mjs",
+    "example": "node --env-file-if-exists=.env examples/echo.mjs",
+    "minimal": "node --env-file-if-exists=.env examples/minimal.mjs"
+  },
+  "dependencies": {
+    "@taperelay/client": "0.1.0-test.132"
+  }
+}
