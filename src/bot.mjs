@@ -1,6 +1,9 @@
 // TapeTape bot 基础库：身份、邀请链接、加好友握手、收发文字消息。
 // TapeTape bot core: identity, invite link, friend handshake, sending and receiving text.
 //
+//   加别人为好友 / add someone by their invite link:
+//   await bot.addFriend('https://i.tapetape.org/#a=…&n=…&t=…');
+//
 //   const bot = await createBot({ name: '回声', dataDir: '.data' });
 //   bot.onText(async (msg) => msg.reply(`你说：${msg.text}`));
 //   console.log(bot.inviteLink);
@@ -14,7 +17,7 @@ import {
 } from '@taperelay/client';
 import { loadOrCreateIdentity, ensurePublishedKey, nowSec } from './identity.mjs';
 import { pullUnread, markRead } from './inbox.mjs';
-import { envelope, encodeInner, frames, parseFrame, unpack, decodeInner, createReassembler, inviteLink, newId } from './protocol.mjs';
+import { envelope, encodeInner, frames, parseFrame, unpack, decodeInner, createReassembler, inviteLink, parseInviteLink, newId } from './protocol.mjs';
 
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -72,6 +75,7 @@ export async function createBot({ name, dataDir = '.data', host, bio, avatar } =
   const sendText = (to, text, { reply } = {}) => sendEnvelope(to, reply ? { type: 'text', text, reply } : { type: 'text', text });
 
   let textHandler = null;
+  const waiting = new Map();                                           // 等对方确认加好友 / pending hello_ok, by account
   const seen = new Set();
   const reassemble = createReassembler();
 
@@ -105,6 +109,14 @@ export async function createBot({ name, dataDir = '.data', host, bio, avatar } =
         await welcome?.(env.from);
         return;
       }
+      case 'hello_ok': {                                               // 对方同意了我们的好友请求 / our friend request was accepted
+        if (!state.contacts[env.from]) return;
+        if (env.name) state.contacts[env.from].name = env.name;
+        state.contacts[env.from].confirmed = Date.now(); save();
+        waiting.get(env.from)?.(true); waiting.delete(env.from);
+        log(`✓ 对方已确认好友 / friend confirmed: ${env.name || ''} ${env.from}`);
+        return;
+      }
       case 'text': {
         if (env.group) return;                                         // 第一版只做单聊 / 1:1 only for now
         if (!state.contacts[env.from]) { log(`非好友消息，忽略 / not a friend: ${env.from}`); return; }
@@ -132,6 +144,23 @@ export async function createBot({ name, dataDir = '.data', host, bio, avatar } =
     onText(fn) { textHandler = fn; },
     onFriend(fn) { welcome = fn; },
     sendText,
+    /**
+     * 用邀请链接加别人为好友（也可以加别的 bot）。返回对方的账号。
+     * Add someone (or another bot) by invite link. Resolves to their account.
+     *   wait：等对方确认的毫秒数，0 表示不等（默认）；没等到不报错，返回值里 confirmed 为 false
+     *   要等确认，先调用 bot.start()，收到的确认才会被处理
+     */
+    async addFriend(link, { wait = 0 } = {}) {
+      const inv = parseInviteLink(link);
+      if (!inv) throw new Error('不是有效的 TapeTape 邀请链接 / not a TapeTape invite link');
+      if (inv.account === id.account) throw new Error('不能加自己 / cannot add yourself');
+      await allow(inv.account, inv.name);                              // 先放行，对方的回复才收得到 / allow first so replies get through
+      const confirmed = wait > 0
+        ? new Promise((r) => { waiting.set(inv.account, r); setTimeout(() => { if (waiting.get(inv.account) === r) waiting.delete(inv.account); r(false); }, wait); })
+        : Promise.resolve(Boolean(state.contacts[inv.account]?.confirmed));
+      await sendEnvelope(inv.account, { type: 'hello', token: inv.token });
+      return { account: inv.account, name: inv.name, confirmed: await confirmed };
+    },
     resetInvite() { state.token = newId(); save(); return inviteLink(id.account, name, state.token); },
     async start() {
       log(`🤖 ${name} 上线 / online: ${id.account}`);

@@ -65,4 +65,13 @@ ok('app → bot: hello sealed, signed, opened and decoded');
 assert.equal(user.account.slice(4, 46), user.account.match(/^key:(0x[0-9a-f]{40})@/)[1]);
 ok('wallet address extracted from identity');
 
+// 8. 解析邀请链接 / invite links round-trip
+{
+  const link = P.inviteLink(user.account, '审核 bot', 'tok_123-ABC');
+  assert.deepEqual(P.parseInviteLink(link), { account: user.account, name: '审核 bot', token: 'tok_123-ABC' });
+  assert.equal(P.parseInviteLink('https://i.tapetape.org/#a=%E2%80%A6'), null);
+  assert.equal(P.parseInviteLink('hello'), null);
+}
+ok('invite link parsed back into account, name and token');
+
 console.log(`\n全部通过 / all ${n} checks passed`);

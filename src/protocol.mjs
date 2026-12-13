@@ -112,6 +112,19 @@ export function createReassembler({ ttlMs = 24 * 3600 * 1000 } = {}) {
 }
 
 /** 邀请链接（和 App 里「我的二维码」同格式）。Invite link, same format as the app's own. */
+/**
+ * 解析邀请链接 / parse an invite link
+ *   https://i.tapetape.org/#a=key%3A0x…&n=名字&t=token → { account, name, token }；不是邀请链接返回 null
+ */
+export function parseInviteLink(link) {
+  const hash = String(link ?? '').trim().split('#')[1];
+  if (!hash) return null;
+  const q = new URLSearchParams(hash);
+  const account = q.get('a'), token = q.get('t');
+  if (!account || !token || !/^key:0x[0-9a-fA-F]{40}@/.test(account)) return null;
+  return { account, name: q.get('n') ?? '', token };
+}
+
 export function inviteLink(account, name, token) {
   const enc = (s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
   return `https://i.tapetape.org/#a=${enc(account)}&n=${enc(name)}&t=${enc(token)}`;

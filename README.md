@@ -65,7 +65,8 @@ node bot.mjs
 | `bot.onFriend(fn)` | 有人用邀请链接加好友时调用，参数是对方身份 |
 | `bot.onText(fn)` | 收到文字时调用，参数是 `msg`（见下表） |
 | `bot.sendText(to, text)` | 主动给某个好友发消息，比如推送提醒 |
-| `bot.contacts()` | 所有好友 `{ 身份: { name, since } }` |
+| `bot.addFriend(link, { wait })` | 用邀请链接加别人为好友，也能加别的 bot。`wait` 填毫秒数就等对方确认（要先 `start()`），返回 `{ account, name, confirmed }` |
+| `bot.contacts()` | 所有好友 `{ 身份: { name, since, confirmed } }`，`confirmed` 是对方确认加好友的时间 |
 | `bot.resetInvite()` | 换一个新邀请码，旧链接失效，返回新链接 |
 | `bot.start()` | 上线：先处理离线期间收到的消息，再一直监听 |
 
