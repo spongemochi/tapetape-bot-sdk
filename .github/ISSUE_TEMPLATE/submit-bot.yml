@@ -73,6 +73,14 @@ body:
     validations:
       required: true
   - type: input
+    id: owner
+    attributes:
+      label: 你的 TapeTape 地址（领奖励用）
+      description: 打开 TapeTape → 设置，名字下面那串 0x 开头的地址。填你自己的账号，不是 bot 的地址。上架活动的奖励会发到这个地址（BNB Chain）。这个地址会公开显示在申请里。
+      placeholder: 0x…
+    validations:
+      required: true
+  - type: input
     id: source
     attributes:
       label: 源码地址（可选）

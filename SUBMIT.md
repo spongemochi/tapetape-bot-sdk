@@ -6,6 +6,8 @@
 
 在本仓库[新建一个上架申请](https://github.com/spongemochi/tapetape-bot-sdk/issues/new?template=submit-bot.yml)，按表格填写。申请会转给商城审核收录，上线后标着「社区」。
 
+表格里要填**你自己的 TapeTape 地址**（TapeTape → 设置，名字下面 0x 开头的那串），上架活动的奖励会发到这个地址。填你自己的账号，不要填 bot 的地址。已经提交过的，在自己的申请下面回复一条地址就行。
+
 ## 审核看什么
 
 ### 必须满足（任何一条不满足都不能上架）
