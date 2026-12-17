@@ -1,0 +1,14 @@
+{
+  "name": "create-tapetape-bot",
+  "version": "0.1.0",
+  "description": "Scaffold a TapeTape bot in one command: npm create tapetape-bot my-bot",
+  "type": "module",
+  "license": "MIT",
+  "author": "spongemochi",
+  "repository": { "type": "git", "url": "git+https://github.com/spongemochi/tapetape-bot-sdk.git", "directory": "create" },
+  "homepage": "https://github.com/spongemochi/tapetape-bot-sdk#readme",
+  "keywords": ["tapetape", "bot", "create", "scaffold"],
+  "engines": { "node": ">=22.12.0" },
+  "bin": { "create-tapetape-bot": "index.mjs" },
+  "files": ["index.mjs", "template"]
+}

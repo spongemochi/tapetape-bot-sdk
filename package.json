@@ -1,6 +1,6 @@
 {
   "name": "tapetape-bot",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Write bots for the TapeTape encrypted messenger: users add them with an invite link and chat with them in the app. End-to-end encrypted, no gas.",
   "type": "module",
   "license": "MIT",

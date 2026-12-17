@@ -17,11 +17,13 @@ import {
 } from '@taperelay/client';
 import { loadOrCreateIdentity, ensurePublishedKey, nowSec } from './identity.mjs';
 import { pullUnread, markRead } from './inbox.mjs';
+import { SDK_VERSION } from './version.mjs';
+import { dispatch, helpText, aboutText } from './commands.mjs';
 import { envelope, encodeInner, frames, parseFrame, unpack, decodeInner, createReassembler, inviteLink, parseInviteLink, newId } from './protocol.mjs';
 
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
-export async function createBot({ name, dataDir = '.data', host, bio, avatar } = {}) {
+export async function createBot({ name, dataDir = '.data', host, bio, avatar, author, source } = {}) {
   if (!name) throw new Error('bot 需要一个昵称 / name is required');
   mkdirSync(dataDir, { recursive: true });
   const id = loadOrCreateIdentity(join(dataDir, 'identity.json'), host ? { host } : undefined);
@@ -75,6 +77,11 @@ export async function createBot({ name, dataDir = '.data', host, bio, avatar } =
   const sendText = (to, text, { reply } = {}) => sendEnvelope(to, reply ? { type: 'text', text, reply } : { type: 'text', text });
 
   let textHandler = null;
+  // 指令：bot.command('/price', '查价格', fn)。注册了指令，/help 会自动生成。
+  // Commands: bot.command('/price', 'show prices', fn). Once any is registered, /help is generated for you.
+  const commands = new Map();                                          // 'price' → { desc, fn }
+  const help = () => helpText({ name, bio, commands });
+  const about = () => aboutText({ name, bio, author, source, version: SDK_VERSION });
   const waiting = new Map();                                           // 等对方确认加好友 / pending hello_ok, by account
   const seen = new Set();
   const reassemble = createReassembler();
@@ -127,7 +134,8 @@ export async function createBot({ name, dataDir = '.data', host, bio, avatar } =
           reply: (text) => sendText(env.from, text, { reply: env.id }),
         };
         await sendEnvelope(env.from, { type: 'read', targets: [env.id] }).catch(() => {});
-        await textHandler?.(msg);
+        // 指令、内置的 /ping /about /help、onText，顺序见 commands.mjs / routing order is in commands.mjs
+        await dispatch(msg, { commands, textHandler, help, about });
         return;
       }
       default:
@@ -142,6 +150,19 @@ export async function createBot({ name, dataDir = '.data', host, bio, avatar } =
     inviteLink: inviteLink(id.account, name, state.token),
     contacts: () => ({ ...state.contacts }),
     onText(fn) { textHandler = fn; },
+    /**
+     * 注册一个指令 / register a command
+     *   bot.command('/price', '查价格：/price BTC', (msg, args) => msg.reply(...))
+     *   第二个参数（说明）可以省略 / the description may be omitted
+     */
+    command(cmd, desc, fn) {
+      if (typeof desc === 'function') { fn = desc; desc = ''; }
+      const key = String(cmd).replace(/^\//, '').toLowerCase();
+      if (!/^[a-z0-9_]+$/.test(key)) throw new Error(`指令只能用字母、数字和下划线 / invalid command: ${cmd}`);
+      commands.set(key, { desc: desc || '', fn });
+      return this;
+    },
+    help: () => help(),
     onFriend(fn) { welcome = fn; },
     sendText,
     /**

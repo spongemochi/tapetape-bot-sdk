@@ -10,9 +10,21 @@ TapeAI 的 Bot 商城 **[tapeai.store](https://tapeai.store)** 已接入本 SDK�
 
 ---
 
-## 十几行写一个 bot
+## 一条命令起一个 bot
 
 需要 Node.js 22.12 或更新的版本。
+
+```bash
+npm create tapetape-bot my-bot
+cd my-bot && npm install
+cp .env.example .env     # 填上你的 TapeTape 地址
+npm start
+```
+
+生成的项目自带示例指令、`/help`、pm2 配置和 Dockerfile，改 `bot.mjs` 就行。想从零写，看下面。
+
+## 十几行写一个 bot
+
 
 ```bash
 mkdir my-bot && cd my-bot
@@ -54,6 +66,8 @@ node bot.mjs
 | `dataDir` | 身份和状态存放的文件夹，默认 `.data` |
 | `bio` | 一句话简介 |
 | `avatar` | 头像文件路径，方形 PNG / JPG / WebP，200KB 以内。换了之后，下次启动会自动发给所有好友 |
+| `author` | 作者，建议填你的 TapeTape 地址。`/about` 里会显示，上架审核和发奖励时用来核对 |
+| `source` | 源码链接（可选），`/about` 里会显示 |
 | `host` | 背书节点，默认 `relay1.taperelay.com:4246` |
 
 返回的 `bot`：
@@ -63,7 +77,8 @@ node bot.mjs
 | `bot.inviteLink` | 邀请链接，发给用户或放进商城 |
 | `bot.account` | bot 自己的身份 `key:0x…@host` |
 | `bot.onFriend(fn)` | 有人用邀请链接加好友时调用，参数是对方身份 |
-| `bot.onText(fn)` | 收到文字时调用，参数是 `msg`（见下表） |
+| `bot.command(cmd, desc, fn)` | 注册一个指令，比如 `bot.command('/price', '查价格：/price BTC', (msg, args) => …)`。`args` 是指令后面的文字。注册了指令，`/help` 会自动生成 |
+| `bot.onText(fn)` | 收到文字时调用（注册过的指令不会再到这里），参数是 `msg`（见下表） |
 | `bot.sendText(to, text)` | 主动给某个好友发消息，比如推送提醒 |
 | `bot.addFriend(link, { wait })` | 用邀请链接加别人为好友，也能加别的 bot。`wait` 填毫秒数就等对方确认（要先 `start()`），返回 `{ account, name, confirmed }` |
 | `bot.contacts()` | 所有好友 `{ 身份: { name, since, confirmed } }`，`confirmed` 是对方确认加好友的时间 |
@@ -80,6 +95,7 @@ node bot.mjs
 | `msg.wallet` | 对方的钱包地址 `0x…`（TapeTape 身份地址就是钱包地址） |
 | `msg.at` | 发送时间 |
 | `msg.reply(text)` | 引用对方那条回复 |
+| `msg.command` / `msg.args` | 如果是指令：`/price BTC` → `'price'` 和 `'BTC'`；不是指令为 `null` 和 `''` |
 
 ### 例子
 
@@ -99,6 +115,19 @@ for (const to of Object.keys(bot.contacts())) {
 ```
 
 ---
+
+### 指令和内置指令
+
+```js
+bot.command('/price', '查价格：/price BTC', async (msg, args) => {
+  await msg.reply(`${args || 'BTC'} 现在是 …`);
+});
+```
+
+- 注册过指令，`/help` 会自动列出所有指令和说明，用户发了没注册的指令也会收到 `/help`；
+- **`/ping`** 回 `pong`，商城用它检测 bot 在不在线；**`/about`** 显示名字、简介、作者、源码和 SDK 版本；
+- 自己注册同名指令（比如 `/help`）就用你的；
+- 只用 `onText`、没注册指令的老写法，行为跟以前一样，只是多了 `/ping` 和 `/about`。
 
 ## 让 bot 一直在线
 

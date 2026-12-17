@@ -74,4 +74,37 @@ ok('wallet address extracted from identity');
 }
 ok('invite link parsed back into account, name and token');
 
+// 9. 指令分发 / command routing
+{
+  const { parseCommand, dispatch, helpText, aboutText } = await import('../src/commands.mjs');
+  assert.deepEqual(parseCommand('/Price  BTC eth'), { command: 'price', args: 'BTC eth' });
+  assert.deepEqual(parseCommand('/ping@bot'), { command: 'ping', args: '' });
+  assert.equal(parseCommand('你好 /price'), null);
+  const said = [];
+  const mk = (text) => ({ text, reply: (t) => said.push(t) });
+  const commands = new Map([['price', { desc: '查价格', fn: (m, a) => m.reply(`price:${a}`) }]]);
+  const help = () => helpText({ name: '价', bio: '查价', commands });
+  const about = () => aboutText({ name: '价', author: '0xabc', source: 'https://github.com/a/b', version: '9.9.9' });
+  let other = 0;
+  const ctx = { commands, textHandler: () => { other++; }, help, about };
+  await dispatch(mk('/price BTC'), ctx);
+  await dispatch(mk('/ping'), ctx);
+  await dispatch(mk('/help'), ctx);
+  await dispatch(mk('/about'), ctx);
+  await dispatch(mk('随便说说'), ctx);
+  assert.equal(said[0], 'price:BTC');
+  assert.equal(said[1], 'pong');
+  assert.match(said[2], /\/price  查价格/);
+  assert.match(said[3], /作者 \/ author: 0xabc[\s\S]*SDK 9\.9\.9/);
+  assert.equal(other, 1);
+  // 没有 onText 时，没听懂的回帮助；没注册指令时，/help 交给 onText（老写法不受影响）
+  said.length = 0;
+  await dispatch(mk('/unknown'), { commands, help, about });
+  assert.match(said[0], /\/price/);
+  let seen = '';
+  await dispatch(mk('/help'), { commands: new Map(), textHandler: (m) => { seen = m.command; }, help, about });
+  assert.equal(seen, 'help');
+}
+ok('commands routed; /ping /about built in; /help generated; old onText bots unchanged');
+
 console.log(`\n全部通过 / all ${n} checks passed`);
